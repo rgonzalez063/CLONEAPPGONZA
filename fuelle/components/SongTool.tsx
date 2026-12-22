@@ -6,7 +6,7 @@ import { decodePackage, encode, pack } from '@/lib/package'
 import { melodyFromAsync, type MelodyNote } from '@/lib/pitch'
 import { spectralMelody } from '@/lib/spectral'
 import { estimateTempo, peaksOf } from '@/lib/beat'
-import { addSong, decode, deleteSong, getSong, listSongs, renameSong, saveAnalysis, setStem, type SongRecord } from '@/lib/shelf'
+import { addSong, decode, deleteSong, getSong, listSongs, renameSong, saveAnalysis, saveEdits, setStem, type SongRecord } from '@/lib/shelf'
 import type { Level } from '@/lib/tab'
 import { useApp } from './AppProvider'
 import { SongPlayer } from './SongPlayer'
@@ -95,7 +95,7 @@ export function SongTool({ variant }: { variant: 'song' | 'noacc' }) {
   async function rename(rec: SongRecord, name: string) { if (name.trim() && name !== rec.name) { await renameSong(rec.id, name.trim()); await refresh() } }
 
   const snippet = open ? (() => {
-    const pkg = pack(open.rec.name, open.notes, tuning.id, settings.count, level, audioAddr.trim() || undefined)
+    const pkg = pack(open.rec.name, open.notes, tuning.id, settings.count, level, audioAddr.trim() || undefined, open.rec.edits ?? null)
     const src = `${typeof window === 'undefined' ? '' : window.location.origin}/embed#${encode(pkg)}`
     return { pkg, src, code: `<iframe src="${src}" width="100%" height="640" style="border:0;max-width:56rem" allow="autoplay" loading="lazy" title="${open.rec.name.replace(/"/g, '')}"></iframe>` }
   })() : null
@@ -115,7 +115,8 @@ export function SongTool({ variant }: { variant: 'song' | 'noacc' }) {
       {open ? (
         <div className="card">
           <button className="btn mb-4" onClick={() => setOpen(null)}>← {t('shelf.title')}</button>
-          <SongPlayer title={open.rec.name} notes={open.notes} audioUrl={open.url} stemUrl={open.stemUrl} peaks={open.peaks} tempo={open.tempo} initialLevel={level} onLevel={setLevel} note={open.cut ? t('song.cut') : undefined}>
+          <SongPlayer title={open.rec.name} notes={open.notes} audioUrl={open.url} stemUrl={open.stemUrl} peaks={open.peaks} tempo={open.tempo} initialLevel={level} onLevel={setLevel} note={open.cut ? t('song.cut') : undefined} edits={open.rec.edits ?? null}
+            onEdits={(n) => { void saveEdits(open.rec.id, n); setOpen((o) => (o ? { ...o, rec: { ...o.rec, edits: n ?? undefined } } : o)) }}>
             {snippet && (
               <section className="mt-8 border-t pt-5" style={{ borderColor: 'var(--line)' }}>
                 <h3 className="display text-2xl">{t('embed.title')}</h3>

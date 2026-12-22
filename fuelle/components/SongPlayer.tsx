@@ -1,10 +1,11 @@
 'use client'
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
-import { ROW_NAMES, noteOf } from '@/lib/accordion'
+import { ROW_NAMES, ROW_SIZE, labelNumber, noteOf, type Btn, type Dir, type RowId } from '@/lib/accordion'
 import { synth, REGISTERS, type Register } from '@/lib/audio'
 import { barOf } from '@/lib/beat'
 import type { MelodyNote } from '@/lib/pitch'
 import { describeTab, toTab, LEVELS, type Level } from '@/lib/tab'
+import { History, defaultButton, fromTab, insertNote, noteAt, removeAt, setNote, snap, toTabNotes, type EditNote } from '@/lib/tabEdit'
 import type { Key } from '@/lib/i18n'
 import { useApp } from './AppProvider'
 import { Board } from './Board'
@@ -22,10 +23,13 @@ interface Props {
   onLevel?: (l: Level) => void
   children?: ReactNode
   note?: string
+  edits?: EditNote[] | null // a hand-corrected tab; used instead of the automatic one
+  onEdits?: (notes: EditNote[] | null) => void
+  locked?: boolean // no editing (the embedded player)
 }
 
 /** A song as buttons: waveform, lanes with bars, the keyboard lighting up in time, metronome, count-in and repeat a part. */
-export function SongPlayer({ title, notes, audioUrl, stemUrl, peaks, tempo, initialLevel = 'simple', onLevel, children, note }: Props) {
+export function SongPlayer({ title, notes, audioUrl, stemUrl, peaks, tempo, initialLevel = 'simple', onLevel, children, note, edits = null, onEdits, locked = false }: Props) {
   const { t, tuning, settings, setSettings } = useApp()
   const [level, setLevelState] = useState<Level>(initialLevel)
   const [speed, setSpeed] = useState(1)
@@ -50,10 +54,72 @@ export function SongPlayer({ title, notes, audioUrl, stemUrl, peaks, tempo, init
   const timers = useRef<number[]>([])
   const setLevel = (l: Level) => { setLevelState(l); onLevel?.(l) }
   const src = mix === 'stem' && stemUrl ? stemUrl : audioUrl
+  const [custom, setCustom] = useState<EditNote[] | null>(edits)
+  const [editing, setEditing] = useState(false)
+  const [sel, setSel] = useState(-1)
+  const hist = useRef(new History())
+  const [, bump] = useState(0)
+  useEffect(() => { setCustom(edits) }, [edits])
 
-  const tab = useMemo(() => toTab(notes, tuning, level, settings.count), [notes, tuning, level, settings.count])
-  const duration = useMemo(() => Math.max(1, notes.length ? notes[notes.length - 1].start + notes[notes.length - 1].dur + 0.4 : 1), [notes])
+  const auto = useMemo(() => toTab(notes, tuning, level, settings.count), [notes, tuning, level, settings.count])
+  const tab = useMemo(() => (custom ? { notes: toTabNotes(custom, tuning), shift: 0, outOfRange: 0 } : auto), [custom, auto, tuning])
+  const duration = useMemo(() => {
+    const last = tab.notes.reduce((m, n) => Math.max(m, n.start + n.dur), 0)
+    return Math.max(1, last + 0.4, notes.length ? notes[notes.length - 1].start + notes[notes.length - 1].dur + 0.4 : 1)
+  }, [notes, tab])
   const spb = 60 / bpm
+
+  // ---- editing by hand
+  const current = (): EditNote[] => custom ?? fromTab(auto.notes)
+  const commit = (next: EditNote[], index: number) => {
+    hist.current.push(current())
+    setCustom(next)
+    setSel(index)
+    onEdits?.(next)
+  }
+  const patchSel = (patch: Partial<Omit<EditNote, 'btn'>> & { btn?: Btn }) => {
+    if (sel < 0) return
+    const r = setNote(current(), sel, patch, settings.count)
+    commit(r.list, r.index)
+  }
+  const hear = (n?: { btn: Btn; dir: Dir }) => { if (n) { synth().registers = new Set(settings.registers); synth().setVolume(settings.volume); synth().blip(noteOf(n.btn, n.dir, tuning).midi, 0.4) } }
+  const letGoOfFocus = () => (document.activeElement as HTMLElement | null)?.blur?.() // so Delete and the arrows work after using a menu
+  const pick = (row: number, tt: number) => {
+    letGoOfFocus()
+    const list = current()
+    const i = noteAt(list, tt, row)
+    if (i >= 0) { stop(); setSel(i); seek(list[i].start); hear(list[i]); return }
+    const d = defaultButton(list, row, tt, settings.count)
+    const r = insertNote(list, { start: snap(tt, bpm, offset, 2), dur: spb / 2, btn: d.btn, dir: d.dir }, settings.count)
+    commit(r.list, r.index)
+    hear(r.list[r.index])
+  }
+  const removeSel = () => { if (sel >= 0) commit(removeAt(current(), sel), -1) }
+  const duplicateSel = () => { const list = current(); const n = list[sel]; if (n) { const r = insertNote(list, { ...n, btn: { ...n.btn }, start: n.start + n.dur }, settings.count); commit(r.list, r.index) } }
+  const undo = () => { const prev = hist.current.undo(current()); if (prev) { setCustom(prev); setSel(-1); onEdits?.(prev); bump((x) => x + 1) } }
+  const redo = () => { const nx = hist.current.redo(current()); if (nx) { setCustom(nx); setSel(-1); onEdits?.(nx); bump((x) => x + 1) } }
+  const restoreAuto = () => { hist.current.clear(); setCustom(null); setSel(-1); onEdits?.(null) }
+  const assignButton = (b: Btn) => { letGoOfFocus(); if (sel >= 0 && editing) { const n = current()[sel]; const r = setNote(current(), sel, { btn: b }, settings.count); commit(r.list, r.index); hear({ btn: b, dir: n.dir }) } }
+  const selNote = sel >= 0 ? tab.notes[sel] : undefined
+  useEffect(() => {
+    if (!editing) return
+    const key = (e: KeyboardEvent) => {
+      if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target as HTMLElement)?.tagName)) return
+      const mod = e.ctrlKey || e.metaKey
+      if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) redo(); else undo() }
+      else if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); redo() }
+      else if (e.key === 'Delete' || e.key === 'Backspace') { if (sel >= 0) { e.preventDefault(); removeSel() } }
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        const n = tab.notes.length; if (!n) return
+        e.preventDefault()
+        const i = Math.max(0, Math.min(n - 1, (sel < 0 ? (e.key === 'ArrowRight' ? -1 : n) : sel) + (e.key === 'ArrowRight' ? 1 : -1)))
+        stop(); setSel(i); seek(tab.notes[i].start); hear(tab.notes[i])
+      }
+    }
+    window.addEventListener('keydown', key)
+    return () => window.removeEventListener('keydown', key)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  })
   useEffect(() => { if (!audioUrl) setMode('synth') }, [audioUrl])
   useEffect(() => { if (tempo) { setBpm(tempo.bpm); setOffset(tempo.offset) } }, [tempo])
 
@@ -145,7 +211,7 @@ export function SongPlayer({ title, notes, audioUrl, stemUrl, peaks, tempo, init
   return (
     <div>
       <h2 className="display text-3xl">{title}</h2>
-      <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('song.notes', { n: tab.notes.length })}{note ? ` · ${note}` : ''}</p>
+      <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('song.notes', { n: tab.notes.length })}{note ? ` · ${note}` : ''}{custom ? ` · ✎ ${t('edit.edited')}` : ''}</p>
       {tab.shift !== 0 && <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>{t('song.shifted', { n: tab.shift / 12 })}</p>}
       {tab.outOfRange > 0 && <p className="mt-1 text-sm" style={{ color: 'var(--push)' }}>{t('song.outside', { n: tab.outOfRange })}</p>}
 
@@ -179,6 +245,7 @@ export function SongPlayer({ title, notes, audioUrl, stemUrl, peaks, tempo, init
         <button className="chip" onClick={() => setLoop((l) => ({ on: l.b > time, a: time, b: l.b > time ? l.b : Math.min(duration, time + 8) }))}>{t('player.startHere')}</button>
         <button className="chip" onClick={() => setLoop((l) => ({ on: time > l.a, a: time > l.a ? l.a : Math.max(0, time - 8), b: time }))}>{t('player.endHere')}</button>
         {loop.b > loop.a && <span className="text-sm" style={{ color: 'var(--muted)' }}>{fmt(loop.a)}–{fmt(loop.b)} <button className="underline" onClick={() => setLoop({ on: false, a: 0, b: 0 })}>{t('player.clearLoop')}</button></span>}
+        {!locked && <button className="chip" aria-pressed={editing} onClick={() => { setEditing((v) => !v); setSel(-1) }}>✎ {t('edit.toggle')}</button>}
         <span className="mx-1 h-5 w-px" style={{ background: 'var(--line)' }} />
         <button className="chip" aria-pressed={metro} onClick={() => setMetro((v) => !v)}>{t('player.metronome')}</button>
         <button className="chip" aria-pressed={countIn} onClick={() => setCountIn((v) => !v)}>{t('player.countInBtn')}</button>
@@ -202,12 +269,61 @@ export function SongPlayer({ title, notes, audioUrl, stemUrl, peaks, tempo, init
       )}
 
       <div className="mt-3">
-        <Roll notes={tab.notes} time={time} bpm={bpm} offset={offset} beatsPerBar={perBar} count={settings.count} current={idx} label={t('player.roll')} rowNames={['F', 'C', 'G']} bellowsLabel={`${t('board.pull')}/${t('board.push')}`} />
+        <Roll notes={tab.notes} time={time} bpm={bpm} offset={offset} beatsPerBar={perBar} count={settings.count} current={idx} label={t('player.roll')} rowNames={['F', 'C', 'G']} bellowsLabel={`${t('board.pull')}/${t('board.push')}`} selected={editing ? sel : -1} onPick={editing ? pick : undefined} />
       </div>
 
       <div className="mt-3">
-        <Board dir={cur?.dir ?? 'pull'} hints={cur ? [{ btn: cur.btn, dir: cur.dir }] : []} next={nxt ? [{ btn: nxt.btn, dir: nxt.dir }] : []} />
+        <Board
+          dir={editing && selNote ? selNote.dir : cur?.dir ?? 'pull'}
+          hints={editing && selNote ? [{ btn: selNote.btn, dir: selNote.dir }] : cur ? [{ btn: cur.btn, dir: cur.dir }] : []}
+          next={editing ? [] : nxt ? [{ btn: nxt.btn, dir: nxt.dir }] : []}
+          keyProps={editing ? (b: Btn) => ({ onPointerDown: (e: React.PointerEvent) => { e.preventDefault(); assignButton(b) } }) : undefined}
+        />
       </div>
+      {editing && (
+        <section className="card mt-3" aria-label={t('edit.title')}>
+          <h3 className="font-bold">✎ {t('edit.title')}</h3>
+          <p className="text-sm" style={{ color: 'var(--muted)' }}>{selNote ? t('edit.hintSelected') : t('edit.hint')}</p>
+          {selNote && (
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <label className="flex flex-col gap-1 text-sm">{t('edit.row')}
+                <select className="field" aria-label={t('edit.row')} value={selNote.btn.row} onChange={(e) => patchSel({ btn: { row: Number(e.target.value) as RowId, n: selNote.btn.n } })}>
+                  {([0, 1, 2] as RowId[]).map((r) => <option key={r} value={r}>{ROW_NAMES[r]}</option>)}
+                </select>
+              </label>
+              <label className="flex flex-col gap-1 text-sm">{t('edit.button')}
+                <select className="field" aria-label={t('edit.button')} value={selNote.btn.n} onChange={(e) => patchSel({ btn: { row: selNote.btn.row, n: Number(e.target.value) } })}>
+                  {Array.from({ length: ROW_SIZE[selNote.btn.row] }, (_, i) => i + 1).filter((n) => settings.count === 34 || n > 1).map((n) => {
+                    const b: Btn = { row: selNote.btn.row, n }
+                    return <option key={n} value={n}>{labelNumber(b, settings.count)} · {noteOf(b, selNote.dir, tuning).name}</option>
+                  })}
+                </select>
+              </label>
+              <div className="flex flex-col gap-1 text-sm" role="group" aria-label={t('edit.direction')}>{t('edit.direction')}
+                <span className="flex gap-1">
+                  <button className="chip" aria-pressed={selNote.dir === 'pull'} onClick={() => patchSel({ dir: 'pull' })}>← {t('board.pull')}</button>
+                  <button className="chip" aria-pressed={selNote.dir === 'push'} onClick={() => patchSel({ dir: 'push' })}>{t('board.push')} →</button>
+                </span>
+              </div>
+              <label className="flex flex-col gap-1 text-sm">{t('edit.start')}
+                <input className="field" type="number" step={0.01} min={0} aria-label={t('edit.start')} value={Math.round(selNote.start * 1000) / 1000} onChange={(e) => patchSel({ start: Number(e.target.value) })} />
+              </label>
+              <label className="flex flex-col gap-1 text-sm">{t('edit.length')}
+                <input className="field" type="number" step={0.01} min={0.05} aria-label={t('edit.length')} value={Math.round(selNote.dur * 1000) / 1000} onChange={(e) => patchSel({ dur: Number(e.target.value) })} />
+              </label>
+            </div>
+          )}
+          <div className="mt-3 flex flex-wrap gap-2">
+            {selNote && <button className="btn" onClick={() => hear(selNote)}>▶ {t('edit.hear')}</button>}
+            {selNote && <button className="btn" onClick={duplicateSel}>⧉ {t('edit.duplicate')}</button>}
+            {selNote && <button className="btn" onClick={removeSel}>🗑 {t('edit.delete')}</button>}
+            <button className="btn" onClick={undo} disabled={!hist.current.canUndo}>↶ {t('edit.undo')}</button>
+            <button className="btn" onClick={redo} disabled={!hist.current.canRedo}>↷ {t('edit.redo')}</button>
+            {custom && <button className="btn" onClick={() => { if (window.confirm(t('edit.restoreConfirm'))) restoreAuto() }}>{t('edit.restore')}</button>}
+          </div>
+          <p className="mt-2 text-xs" style={{ color: 'var(--muted)' }}>{t('edit.keys')}</p>
+        </section>
+      )}
       <div className="mt-3 flex flex-wrap items-center gap-2" role="group" aria-label={t('set.registers')}>
         {REGISTERS.map((r) => <button key={r} className="reg" aria-pressed={settings.registers.includes(r)} onClick={() => toggleReg(r)}>{t(`reg.${r}` as Key)}</button>)}
       </div>

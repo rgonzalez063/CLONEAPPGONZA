@@ -1,8 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { decodePackage, encode, pack, unpack, validate } from './package'
+import { decodePackage, encode, pack, unpack, unpackTab, validate } from './package'
 
 const notes = [{ start: 0.5, dur: 0.3, midi: 67 }, { start: 1.2345, dur: 0.456, midi: 74 }]
 describe('song package', () => {
+  it('carries a hand-edited tab', () => {
+    const tab = [{ start: 0.5, dur: 0.25, btn: { row: 1 as const, n: 7 }, dir: 'push' as const }, { start: 1, dur: 0.5, btn: { row: 2 as const, n: 3 }, dir: 'pull' as const }]
+    const p = pack('x', notes, 'sol', 34, 'simple', undefined, tab)
+    const back = decodePackage(encode(p))!
+    expect(unpackTab(back)).toEqual(tab)
+    expect(unpackTab(decodePackage(encode(pack('x', notes, 'sol', 34, 'simple')))!)).toBeNull()
+    expect(validate({ ...p, tab: [[0, 100, 5, 3, 0]] })).toBeNull() // row 5 does not exist
+    expect(validate({ ...p, tab: [[0, 100, 1, 13, 0]] })).toBeNull() // button 13 does not exist
+  })
   it('round-trips through text, with accents in the title', () => {
     const p = pack('Canción de prueba ñ', notes, 'sol', 34, 'simple', 'https://example.com/a.mp3')
     const back = decodePackage(encode(p))

@@ -32,6 +32,16 @@ THE SONG PLAYER
   song with only the accordion (made with a stem-separation program). The melody is then found in that track,
   and the player offers "Solo acordeon" or "Todo".
 
+CORRECTING THE NOTES BY HAND (the note editor)
+- Open a song and press "Editar notas". The finder's result is only a first draft; you make it right.
+- Click a note in the lanes (rows F, C, G) to select it. Change its row, button, bellows direction, start and length in the panel,
+  or click a button on the accordion to give that button to the note. "Escuchar" plays it.
+- Click an empty spot in a lane to add a note there (it starts with the button next to the last note of that row).
+- Keyboard: left and right arrows move between notes, Delete removes the selected note, Ctrl+Z undoes, Ctrl+Shift+Z redoes.
+- "Duplicar", "Borrar", "Deshacer", "Rehacer" and "Volver a la version automatica" are in the panel.
+- Your corrections are saved by themselves with the song, and they travel in the code for your lessons site: the embedded
+  player shows YOUR tab, and has no editing buttons.
+
 PUTTING THE PLAYER IN YOUR LESSONS WEBSITE
 - Open a song, scroll to "Para tu sitio de lecciones", paste the address of the mp3 on your site (optional), press
   "Copiar código", and paste that code into your page. The song travels inside the link: no account, no server.

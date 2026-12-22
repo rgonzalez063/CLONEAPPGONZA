@@ -15,13 +15,15 @@ interface Props {
   label: string
   rowNames: string[] // F, C, G labels
   bellowsLabel: string
+  selected?: number
+  onPick?: (row: number, t: number) => void // a click on a lane: which row and what moment
 }
 
 const SPAN = 9 // seconds on screen
 const LANE = 34
 
 /** The notes as lanes of blocks sliding past a fixed playhead, with bar numbers and a strip showing which way the bellows goes. */
-export function Roll({ notes, time, bpm, offset, beatsPerBar, count, current, label, rowNames, bellowsLabel }: Props) {
+export function Roll({ notes, time, bpm, offset, beatsPerBar, count, current, label, rowNames, bellowsLabel, selected = -1, onPick }: Props) {
   const ref = useRef<HTMLCanvasElement>(null)
   useEffect(() => {
     const c = ref.current
@@ -74,6 +76,7 @@ export function Roll({ notes, time, bpm, offset, beatsPerBar, count, current, la
       g.fill()
       g.globalAlpha = 1
       if (i === current) { g.strokeStyle = '#fff'; g.lineWidth = 2; g.stroke() }
+      if (i === selected) { g.strokeStyle = '#ffd24a'; g.lineWidth = 3; g.stroke() }
       g.fillStyle = '#fff'
       g.font = 'bold 13px system-ui, sans-serif'
       g.fillText(String(labelNumber(n.btn, count)), bx + Math.min(bw / 2, 14), top + lane * LANE + LANE / 2)
@@ -105,5 +108,14 @@ export function Roll({ notes, time, bpm, offset, beatsPerBar, count, current, la
     g.fillStyle = accent
     g.beginPath(); g.moveTo(headX - 5, 0); g.lineTo(headX + 7, 0); g.lineTo(headX + 1, 7); g.fill()
   })
-  return <canvas ref={ref} role="img" aria-label={label} className="roll" />
+  const click = (e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (!onPick) return
+    const r = e.currentTarget.getBoundingClientRect()
+    const w = r.width, left = 34, headX = left + (w - left) * 0.3, pps = (w - left) / SPAN
+    const x = e.clientX - r.left, y = e.clientY - r.top
+    const row = Math.floor((y - 18) / LANE)
+    if (x < left || row < 0 || row > 2) return
+    onPick(row, time + (x - headX) / pps)
+  }
+  return <canvas ref={ref} role={onPick ? 'application' : 'img'} aria-label={label} className="roll" style={onPick ? { cursor: 'pointer' } : undefined} onPointerDown={click} />
 }

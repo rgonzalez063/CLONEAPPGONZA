@@ -1,5 +1,6 @@
 // "My songs": audio files and their results kept in this browser (IndexedDB), so a collection is loaded once.
 import type { MelodyNote } from './pitch'
+import type { EditNote } from './tabEdit'
 
 export interface SongRecord {
   id: string
@@ -9,6 +10,7 @@ export interface SongRecord {
   size: number
   blob: Blob
   stem?: Blob // an accordion-only version, if one was added
+  edits?: EditNote[] // the hand-corrected tab, if the teacher made one
   analysis?: { notes: MelodyNote[]; duration: number; analyzedSeconds: number; at: number; method?: 'spectral' | 'single'; stem?: boolean; peaks?: number[]; tempo?: { bpm: number; offset: number } | null }
 }
 const DB = 'fuelle-shelf'
@@ -42,6 +44,13 @@ export const getSong = (id: string) => tx('readonly', (s) => s.get(id)) as Promi
 export async function saveAnalysis(id: string, analysis: SongRecord['analysis']) {
   const rec = await getSong(id)
   if (rec) await tx('readwrite', (s) => s.put({ ...rec, analysis }))
+}
+export async function saveEdits(id: string, edits: EditNote[] | null) {
+  const rec = await getSong(id)
+  if (!rec) return
+  const next = { ...rec }
+  if (edits && edits.length) next.edits = edits; else delete next.edits
+  await tx('readwrite', (s) => s.put(next))
 }
 export async function setStem(id: string, stem: Blob | null) {
   const rec = await getSong(id)

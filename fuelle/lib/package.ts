@@ -1,6 +1,7 @@
 // A song's melody packed into text, so a player on another site can show it with nothing but a link.
 import type { MelodyNote } from './pitch'
 import type { Level } from './tab'
+import type { EditNote } from './tabEdit'
 
 export interface SongPackage {
   v: 1
@@ -10,11 +11,16 @@ export interface SongPackage {
   level: Level
   notes: [number, number, number][] // start (ms), length (ms), MIDI note
   audio?: string // optional address of the recording, played from where it already lives
+  tab?: [number, number, number, number, 0 | 1][] // hand-edited buttons: start (ms), length (ms), row, button, 0 = pull / 1 = push
 }
 
-export function pack(title: string, notes: MelodyNote[], tuning: string, count: 31 | 34, level: Level, audio?: string): SongPackage {
-  return { v: 1, title, tuning, count, level, notes: notes.map((n) => [Math.round(n.start * 1000), Math.round(n.dur * 1000), n.midi]), ...(audio ? { audio } : {}) }
+export function pack(title: string, notes: MelodyNote[], tuning: string, count: 31 | 34, level: Level, audio?: string, tab?: EditNote[] | null): SongPackage {
+  return {
+    v: 1, title, tuning, count, level, notes: notes.map((n) => [Math.round(n.start * 1000), Math.round(n.dur * 1000), n.midi]), ...(audio ? { audio } : {}),
+    ...(tab && tab.length ? { tab: tab.map((n) => [Math.round(n.start * 1000), Math.round(n.dur * 1000), n.btn.row, n.btn.n, n.dir === 'push' ? 1 : 0] as [number, number, number, number, 0 | 1]) } : {}),
+  }
 }
+export const unpackTab = (p: SongPackage): EditNote[] | null => (p.tab ? p.tab.map(([s, d, row, n, dir]) => ({ start: s / 1000, dur: d / 1000, btn: { row: row as 0 | 1 | 2, n }, dir: dir ? 'push' as const : 'pull' as const })) : null)
 export const unpack = (p: SongPackage): MelodyNote[] => p.notes.map(([s, d, m]) => ({ start: s / 1000, dur: d / 1000, midi: m }))
 
 const b64 = {
@@ -38,5 +44,6 @@ export function validate(p: unknown): SongPackage | null {
   if (!['ultra', 'simple', 'original'].includes(String(x.level))) return null
   if (x.count !== 31 && x.count !== 34) return null
   if (x.audio !== undefined && !/^https?:\/\//i.test(String(x.audio))) return null
-  return { v: 1, title: x.title.slice(0, 120), tuning: String(x.tuning ?? 'sol'), count: x.count, level: x.level as Level, notes: x.notes as [number, number, number][], ...(x.audio ? { audio: x.audio } : {}) }
+  if (x.tab !== undefined && (!Array.isArray(x.tab) || x.tab.length > 5000 || !x.tab.every((t) => Array.isArray(t) && t.length === 5 && t.every((v) => Number.isFinite(v)) && t[0] >= 0 && t[1] > 0 && [0, 1, 2].includes(t[2]) && t[3] >= 1 && t[3] <= 12 && (t[4] === 0 || t[4] === 1)))) return null
+  return { v: 1, title: x.title.slice(0, 120), tuning: String(x.tuning ?? 'sol'), count: x.count, level: x.level as Level, notes: x.notes as [number, number, number][], ...(x.audio ? { audio: x.audio } : {}), ...(x.tab ? { tab: x.tab } : {}) }
 }

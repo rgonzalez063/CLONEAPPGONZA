@@ -81,6 +81,8 @@ const es = {
   'player.half': 'Mitad de rápido', 'player.double': 'Doble de rápido', 'player.tap': 'Marcar pulso', 'player.tapHint': 'Toca este botón al ritmo, 3 veces o más', 'player.beatHere': 'Pulso aquí', 'player.beatHereHint': 'Pon el primer pulso en el momento actual',
   'player.meter': 'Compás', 'player.waveform': 'Onda de la grabación', 'player.dragHint': 'Toca para saltar. Arrastra sobre la onda para repetir esa parte.', 'player.roll': 'Notas por fila y compás',
   'shelf.addStem': 'Agregar pista solo del acordeón', 'shelf.stem': 'Pista del acordeón', 'shelf.removeStem': 'Quitar pista', 'shelf.stemHint': 'Opcional: una versión de la canción con solo el acordeón. Se usa para encontrar la melodía y para escuchar «Solo acordeón».',
+  'edit.toggle': 'Editar notas', 'edit.title': 'Editar las notas', 'edit.edited': 'editada por ti', 'edit.hint': 'Toca una nota en las filas para elegirla. Toca un espacio vacío de una fila para agregar una nota.', 'edit.hintSelected': 'Cambia la fila, el botón o el sentido del fuelle aquí, o toca un botón del acordeón para dárselo a la nota.',
+  'edit.row': 'Fila', 'edit.button': 'Botón', 'edit.direction': 'Fuelle', 'edit.start': 'Empieza (s)', 'edit.length': 'Dura (s)', 'edit.hear': 'Escuchar', 'edit.duplicate': 'Duplicar', 'edit.delete': 'Borrar', 'edit.undo': 'Deshacer', 'edit.redo': 'Rehacer', 'edit.restore': 'Volver a la versión automática', 'edit.restoreConfirm': '¿Borrar tus cambios y volver a la versión automática?', 'edit.keys': 'Teclado: ← → cambian de nota, Suprimir borra, Ctrl+Z deshace. Tus cambios se guardan solos en este navegador y viajan en el código para tu sitio.',
   'notfound': 'No encontramos esa página.',
 } as const
 
@@ -165,6 +167,8 @@ const en: Dict = {
   'player.half': 'Half speed', 'player.double': 'Double speed', 'player.tap': 'Tap tempo', 'player.tapHint': 'Tap this button in time, 3 times or more', 'player.beatHere': 'Beat here', 'player.beatHereHint': 'Put the first beat at the current moment',
   'player.meter': 'Meter', 'player.waveform': 'Waveform of the recording', 'player.dragHint': 'Click to jump. Drag across the waveform to repeat that part.', 'player.roll': 'Notes by row and bar',
   'shelf.addStem': 'Add accordion-only track', 'shelf.stem': 'Accordion track', 'shelf.removeStem': 'Remove track', 'shelf.stemHint': 'Optional: a version of the song with only the accordion. It is used to find the melody and to hear "Accordion only".',
+  'edit.toggle': 'Edit notes', 'edit.title': 'Edit the notes', 'edit.edited': 'edited by you', 'edit.hint': 'Click a note in the lanes to select it. Click an empty spot in a lane to add a note.', 'edit.hintSelected': 'Change the row, the button or the bellows direction here, or click a button on the accordion to give it to the note.',
+  'edit.row': 'Row', 'edit.button': 'Button', 'edit.direction': 'Bellows', 'edit.start': 'Starts (s)', 'edit.length': 'Length (s)', 'edit.hear': 'Hear it', 'edit.duplicate': 'Duplicate', 'edit.delete': 'Delete', 'edit.undo': 'Undo', 'edit.redo': 'Redo', 'edit.restore': 'Go back to the automatic version', 'edit.restoreConfirm': 'Delete your changes and go back to the automatic version?', 'edit.keys': 'Keyboard: ← → change note, Delete removes, Ctrl+Z undoes. Your changes are saved by themselves in this browser and travel in the code for your site.',
   'notfound': 'We could not find that page.',
 }
 
