@@ -76,7 +76,7 @@ function frameAt(p: Prepared, k: number): Frame {
   const t = (s + p.win / 2) / p.r
   if (rms < p.peak * 0.04) return { t, midi: null, clarity: 0, rms }
   const f = yin(p.data, s, p.win, p.r)
-  return { t, midi: f && f.clarity >= 0.8 ? hzToMidi(f.f) : null, clarity: f?.clarity ?? 0, rms }
+  return { t, midi: f && f.clarity >= 0.65 ? hzToMidi(f.f) : null, clarity: f?.clarity ?? 0, rms }
 }
 
 export function trackPitch(samples: Float32Array, rate: number, opts: { maxSeconds?: number; hop?: number; win?: number } = {}): Frame[] {
@@ -110,23 +110,42 @@ export function segmentNotes(frames: Frame[], opts: { minDur?: number; maxGap?: 
     w.sort((a, b) => a - b)
     return w[Math.floor(w.length / 2)]
   })
-  const raw: MelodyNote[] = []
+  interface Raw extends MelodyNote { a: number; b: number; split?: boolean } // a..b = first and last frame
+  const raw: Raw[] = []
+  const push = (from: number, to: number, midi: number, split: boolean) =>
+    raw.push({ start: frames[from].t - dt / 2, dur: (to - from + 1) * dt, midi, a: from, b: to, ...(split ? { split: true } : {}) })
   let i = 0
   while (i < smooth.length) {
     if (smooth[i] === null) { i++; continue }
     let j = i
     while (j + 1 < smooth.length && smooth[j + 1] === smooth[i]) j++
-    raw.push({ start: frames[i].t - dt / 2, dur: (j - i + 1) * dt, midi: smooth[i] as number })
+    // a note that gets quiet and then loud again is two notes of the same pitch (a repeated note)
+    let from = i
+    for (let k = i + 3; k <= j - 3; k++) {
+      const left = Math.max(...frames.slice(Math.max(from, k - 12), k).map((f) => f.rms))
+      const right = Math.max(...frames.slice(k, Math.min(j, k + 12) + 1).map((f) => f.rms))
+      const isMin = frames[k].rms <= Math.min(...frames.slice(k - 2, k + 3).map((f) => f.rms))
+      if (isMin && frames[k].rms < 0.5 * Math.min(left, right) && k - from >= 3) { push(from, k - 1, smooth[i] as number, from > i); from = k }
+    }
+    push(from, j, smooth[i] as number, from > i)
     i = j + 1
   }
-  // join the same pitch split by a tiny gap, then drop notes that are too short
-  const joined: MelodyNote[] = []
+  // join the same pitch split by a tiny gap, unless the volume dipped between them (then it was played twice)
+  const rmsAt = (x: number, y: number) => frames.slice(Math.max(0, x), Math.min(frames.length, y + 1)).map((f) => f.rms)
+  const joined: Raw[] = []
   for (const n of raw) {
     const last = joined[joined.length - 1]
-    if (last && last.midi === n.midi && n.start - (last.start + last.dur) <= maxGap) last.dur = n.start + n.dur - last.start
+    const gapOk = last && last.midi === n.midi && !n.split && n.start - (last.start + last.dur) <= maxGap
+    let dip = false
+    if (gapOk) {
+      const between = Math.min(...rmsAt(last.b - 1, n.a + 1))
+      const side = Math.min(Math.max(...rmsAt(last.b - 12, last.b)), Math.max(...rmsAt(n.a, n.a + 12)))
+      dip = between < 0.5 * side
+    }
+    if (gapOk && !dip) { last.dur = n.start + n.dur - last.start; last.b = n.b }
     else joined.push({ ...n })
   }
-  return joined.filter((n) => n.dur >= minDur)
+  return joined.filter((n) => n.dur >= minDur).map((n) => ({ start: n.start, dur: n.dur, midi: n.midi }))
 }
 
 export function melodyFrom(samples: Float32Array, rate: number, maxSeconds?: number): MelodyNote[] {
