@@ -8,7 +8,8 @@ export interface SongRecord {
   mime: string
   size: number
   blob: Blob
-  analysis?: { notes: MelodyNote[]; duration: number; analyzedSeconds: number; at: number; method?: 'spectral' | 'single' }
+  stem?: Blob // an accordion-only version, if one was added
+  analysis?: { notes: MelodyNote[]; duration: number; analyzedSeconds: number; at: number; method?: 'spectral' | 'single'; stem?: boolean; peaks?: number[]; tempo?: { bpm: number; offset: number } | null }
 }
 const DB = 'fuelle-shelf'
 const STORE = 'songs'
@@ -41,6 +42,14 @@ export const getSong = (id: string) => tx('readonly', (s) => s.get(id)) as Promi
 export async function saveAnalysis(id: string, analysis: SongRecord['analysis']) {
   const rec = await getSong(id)
   if (rec) await tx('readwrite', (s) => s.put({ ...rec, analysis }))
+}
+export async function setStem(id: string, stem: Blob | null) {
+  const rec = await getSong(id)
+  if (!rec) return
+  const next = { ...rec }
+  if (stem) next.stem = stem; else delete next.stem
+  delete next.analysis // the old result was for the other recording
+  await tx('readwrite', (s) => s.put(next))
 }
 export const renameSong = async (id: string, name: string) => { const rec = await getSong(id); if (rec) await tx('readwrite', (s) => s.put({ ...rec, name })) }
 export const deleteSong = (id: string) => tx('readwrite', (s) => s.delete(id))

@@ -80,6 +80,22 @@ export class Synth {
     for (const o of v.oscs) o.stop(t + (immediate ? 0.02 : 0.12))
   }
 
+  /** A short metronome tick; the first beat of a bar is higher. */
+  click(accent = false, pressure = 1) {
+    const ctx = this.ensure()
+    const o = ctx.createOscillator()
+    const g = ctx.createGain()
+    o.type = 'square'
+    o.frequency.value = accent ? 1500 : 1000
+    g.gain.setValueAtTime(0.0001, ctx.currentTime)
+    g.gain.exponentialRampToValueAtTime(0.25 * pressure, ctx.currentTime + 0.002)
+    g.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + 0.05)
+    o.connect(g)
+    g.connect(this.master!)
+    o.start()
+    o.stop(ctx.currentTime + 0.06)
+  }
+
   allOff() { for (const id of [...this.voices.keys()]) this.off(id) }
 
   /** A short plain note, for lessons and previews. */

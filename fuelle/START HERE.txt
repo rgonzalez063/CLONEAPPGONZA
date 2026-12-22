@@ -20,6 +20,18 @@ USING YOUR OWN MP3s (classes)
 - Even so, a busy mix or a song led by the voice will have mistakes: always check with your ear. Not yet confirmed on real band recordings.
 - To remove the limits of the free plan (2 songs, 30 seconds), copy ".env.local.example" to ".env.local" and restart.
 
+THE SONG PLAYER
+- Waveform: click to jump; drag across it to repeat that part (or use "Empezar aquí" / "Terminar aquí" and "Repetir").
+- Lanes: the notes slide past the playhead in rows F, C and G with bar numbers and the bellows direction underneath.
+  The keyboard lights the current button and rings the next one with a dashed circle.
+- Tempo: found automatically (check it). Use "1/2x" and "2x" if it picked half or double, "Marcar pulso" to tap the tempo,
+  and "Pulso aqui" to put the first beat at the moment you are listening to. Choose 2/4, 3/4 or 4/4.
+- Metronome and "Cuenta de entrada" (one bar of clicks before the song starts). Speed from 35% to 100%.
+- Registers (Bajo, Clarinete, Violin, Bandoneon, Maestro) change the sound of "Con el acordeon".
+- Accordion-only track: on "My songs", press "Agregar pista solo del acordeon" next to a song and choose a version of that
+  song with only the accordion (made with a stem-separation program). The melody is then found in that track,
+  and the player offers "Solo acordeon" or "Todo".
+
 PUTTING THE PLAYER IN YOUR LESSONS WEBSITE
 - Open a song, scroll to "Para tu sitio de lecciones", paste the address of the mp3 on your site (optional), press
   "Copiar código", and paste that code into your page. The song travels inside the link: no account, no server.

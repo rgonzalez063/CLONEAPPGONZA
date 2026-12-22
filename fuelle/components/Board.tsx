@@ -8,6 +8,7 @@ interface Props {
   dir: Dir // the bellows direction whose notes the buttons show
   pressed?: { btn: Btn; dir: Dir }[]
   hints?: Hint[]
+  next?: Hint[] // the button after this one, drawn as a dashed ring
   keyProps?: (b: Btn) => Record<string, unknown>
   compact?: boolean
   dark?: boolean
@@ -17,13 +18,14 @@ interface Props {
 const SIZE_PX = { s: 38, m: 48, l: 60 } as const
 
 /** The accordion's buttons: three staggered rows, notes for the current bellows direction. */
-export function Board({ dir, pressed = [], hints = [], keyProps, compact, dark = true, label }: Props) {
+export function Board({ dir, pressed = [], hints = [], next = [], keyProps, compact, dark = true, label }: Props) {
   const { settings, tuning, t } = useApp()
   const base = compact ? 40 : SIZE_PX[settings.size]
   const style = { '--k': `max(34px, min(${base}px, calc((100vw - 8.5rem) / 12.8)))` } as CSSProperties
   const first = settings.count === 31 ? 2 : 1
   const press = new Map(pressed.map((p) => [keyOf(p.btn), p.dir]))
   const hint = new Map(hints.map((h) => [keyOf(h.btn), h.dir]))
+  const nextKeys = new Set(next.map((h) => keyOf(h.btn)))
   const text = (b: Btn) => {
     const n = noteOf(b, dir, tuning)
     return settings.labels === 'solfege' ? n.name : settings.labels === 'letters' ? n.letter : settings.labels === 'num' ? String(labelNumber(b, settings.count)) : ''
@@ -39,7 +41,7 @@ export function Board({ dir, pressed = [], hints = [], keyProps, compact, dark =
               const k = keyOf(b)
               const note = noteOf(b, dir, tuning)
               const hd = hint.get(k)
-              const cls = ['key', press.has(k) ? `key--down key--${press.get(k)}` : '', hd ? `key--hint key--hint-${hd}` : ''].join(' ')
+              const cls = ['key', press.has(k) ? `key--down key--${press.get(k)}` : '', hd ? `key--hint key--hint-${hd}` : '', !hd && nextKeys.has(k) ? 'key--next' : ''].join(' ')
               return (
                 <button
                   key={k} type="button" tabIndex={-1} className={cls}

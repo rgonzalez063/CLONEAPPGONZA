@@ -76,6 +76,11 @@ const es = {
   'embed.title': 'Para tu sitio de lecciones', 'embed.p': 'Pega este código en tu página y el reproductor aparece con esta canción. No hace falta una cuenta ni un servidor.', 'embed.audio': 'Dirección del mp3 en tu sitio (opcional, para que suene la grabación)', 'embed.copy': 'Copiar código', 'embed.copied': 'Código copiado', 'embed.json': 'Descargar archivo de la canción', 'embed.preview': 'Abrir el reproductor solo',
   'embed.powered': 'Reproductor Fuelle', 'embed.bad': 'No se pudo leer esta canción. Revisa que el enlace esté completo.', 'embed.loading': 'Cargando la canción…',
   'song.method': 'Cómo buscar la melodía', 'song.method.spectral': 'En la mezcla: acordeón, aunque toque terceras o haya banda (recomendado)', 'song.method.single': 'Una sola nota: grabaciones limpias, un instrumento solo', 'song.method.hint': 'Busca las notas agudas del acordeón y se queda con la de arriba. Con terceras sigue la voz de arriba.', 'shelf.reanalyze': 'Analizar otra vez',
+  'player.toStart': 'Al inicio', 'player.mix': 'Mezcla', 'player.mix.stem': 'Solo acordeón', 'player.mix.full': 'Todo', 'player.bar': 'compás', 'player.countIn': 'Cuenta…', 'player.practice': 'Practicar',
+  'player.loop': 'Repetir', 'player.startHere': 'Empezar aquí', 'player.endHere': 'Terminar aquí', 'player.clearLoop': 'Quitar', 'player.metronome': 'Metrónomo', 'player.countInBtn': 'Cuenta de entrada',
+  'player.half': 'Mitad de rápido', 'player.double': 'Doble de rápido', 'player.tap': 'Marcar pulso', 'player.tapHint': 'Toca este botón al ritmo, 3 veces o más', 'player.beatHere': 'Pulso aquí', 'player.beatHereHint': 'Pon el primer pulso en el momento actual',
+  'player.meter': 'Compás', 'player.waveform': 'Onda de la grabación', 'player.dragHint': 'Toca para saltar. Arrastra sobre la onda para repetir esa parte.', 'player.roll': 'Notas por fila y compás',
+  'shelf.addStem': 'Agregar pista solo del acordeón', 'shelf.stem': 'Pista del acordeón', 'shelf.removeStem': 'Quitar pista', 'shelf.stemHint': 'Opcional: una versión de la canción con solo el acordeón. Se usa para encontrar la melodía y para escuchar «Solo acordeón».',
   'notfound': 'No encontramos esa página.',
 } as const
 
@@ -155,6 +160,11 @@ const en: Dict = {
   'embed.title': 'For your lessons website', 'embed.p': 'Paste this code into your page and the player appears with this song. No account or server needed.', 'embed.audio': 'Address of the mp3 on your site (optional, so the recording plays)', 'embed.copy': 'Copy code', 'embed.copied': 'Code copied', 'embed.json': 'Download the song file', 'embed.preview': 'Open the player alone',
   'embed.powered': 'Fuelle player', 'embed.bad': 'This song could not be read. Check that the link is complete.', 'embed.loading': 'Loading the song…',
   'song.method': 'How to find the melody', 'song.method.spectral': 'In the mix: accordion, even in thirds or with a band (recommended)', 'song.method.single': 'Single note: clean recordings, one instrument alone', 'song.method.hint': 'It looks for the accordion\'s high notes and keeps the top one. With thirds it follows the upper voice.', 'shelf.reanalyze': 'Analyze again',
+  'player.toStart': 'To the start', 'player.mix': 'Mix', 'player.mix.stem': 'Accordion only', 'player.mix.full': 'Everything', 'player.bar': 'bar', 'player.countIn': 'Counting…', 'player.practice': 'Practice',
+  'player.loop': 'Loop', 'player.startHere': 'Start here', 'player.endHere': 'End here', 'player.clearLoop': 'Clear', 'player.metronome': 'Metronome', 'player.countInBtn': 'Count-in',
+  'player.half': 'Half speed', 'player.double': 'Double speed', 'player.tap': 'Tap tempo', 'player.tapHint': 'Tap this button in time, 3 times or more', 'player.beatHere': 'Beat here', 'player.beatHereHint': 'Put the first beat at the current moment',
+  'player.meter': 'Meter', 'player.waveform': 'Waveform of the recording', 'player.dragHint': 'Click to jump. Drag across the waveform to repeat that part.', 'player.roll': 'Notes by row and bar',
+  'shelf.addStem': 'Add accordion-only track', 'shelf.stem': 'Accordion track', 'shelf.removeStem': 'Remove track', 'shelf.stemHint': 'Optional: a version of the song with only the accordion. It is used to find the melody and to hear "Accordion only".',
   'notfound': 'We could not find that page.',
 }
 

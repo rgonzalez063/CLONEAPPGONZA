@@ -5,7 +5,8 @@ import { FREE_SECONDS, FREE_SONGS, LIMITS_ON, MAX_MINUTES } from '@/lib/limits'
 import { decodePackage, encode, pack } from '@/lib/package'
 import { melodyFromAsync, type MelodyNote } from '@/lib/pitch'
 import { spectralMelody } from '@/lib/spectral'
-import { addSong, decode, deleteSong, getSong, listSongs, renameSong, saveAnalysis, type SongRecord } from '@/lib/shelf'
+import { estimateTempo, peaksOf } from '@/lib/beat'
+import { addSong, decode, deleteSong, getSong, listSongs, renameSong, saveAnalysis, setStem, type SongRecord } from '@/lib/shelf'
 import type { Level } from '@/lib/tab'
 import { useApp } from './AppProvider'
 import { SongPlayer } from './SongPlayer'
@@ -21,7 +22,7 @@ export function SongTool({ variant }: { variant: 'song' | 'noacc' }) {
   const [rights, setRights] = useState(false)
   const [busy, setBusy] = useState<{ id: string; name: string; pct: number } | null>(null)
   const [error, setError] = useState('')
-  const [open, setOpen] = useState<{ rec: SongRecord; notes: MelodyNote[]; url: string; cut: boolean } | null>(null)
+  const [open, setOpen] = useState<{ rec: SongRecord; notes: MelodyNote[]; url: string; stemUrl?: string; cut: boolean; peaks?: number[]; tempo?: { bpm: number; offset: number } | null } | null>(null)
   const [level, setLevel] = useState<Level>('simple')
   const [audioAddr, setAudioAddr] = useState('')
   const [copied, setCopied] = useState(false)
@@ -30,7 +31,7 @@ export function SongTool({ variant }: { variant: 'song' | 'noacc' }) {
 
   const refresh = useCallback(async () => { try { setSongs(await listSongs()) } finally { setLoaded(true) } }, [])
   useEffect(() => { void refresh() }, [refresh])
-  useEffect(() => () => { if (open?.url) URL.revokeObjectURL(open.url) }, [open?.url])
+  useEffect(() => () => { if (open?.url) URL.revokeObjectURL(open.url); if (open?.stemUrl) URL.revokeObjectURL(open.stemUrl) }, [open?.url, open?.stemUrl])
 
   const limited = LIMITS_ON && plan === 'free'
   const trialLeft = !limited || songsUsed < FREE_SONGS
@@ -46,7 +47,18 @@ export function SongTool({ variant }: { variant: 'song' | 'noacc' }) {
 
   async function show(rec: SongRecord, notes: MelodyNote[], cut: boolean) {
     const full = (await getSong(rec.id)) ?? rec
-    setOpen({ rec: full, notes, url: URL.createObjectURL(full.blob), cut })
+    let peaks = full.analysis?.peaks
+    let tempo = full.analysis?.tempo
+    if (!peaks) {
+      // the picture of the sound and the tempo are worked out once and kept with the song
+      try {
+        const d = await decode(full.blob)
+        peaks = peaksOf(d.samples, 900)
+        tempo = estimateTempo(d.samples, d.rate)
+        if (full.analysis) await saveAnalysis(full.id, { ...full.analysis, peaks, tempo: tempo ? { bpm: tempo.bpm, offset: tempo.offset } : null })
+      } catch { /* the player still works without the picture */ }
+    }
+    setOpen({ rec: full, notes, url: URL.createObjectURL(full.blob), stemUrl: full.stem ? URL.createObjectURL(full.stem) : undefined, cut, peaks, tempo: tempo ?? null })
     window.scrollTo({ top: 0, behavior: 'smooth' })
   }
 
@@ -59,14 +71,14 @@ export function SongTool({ variant }: { variant: 'song' | 'noacc' }) {
     setBusy({ id: rec.id, name: rec.name, pct: 0 })
     try {
       let decoded
-      try { decoded = await decode(rec.blob) } catch { setError(t('song.err.decode')); return }
+      try { decoded = await decode(rec.stem ?? rec.blob) } catch { setError(t('song.err.decode')); return }
       const maxMin = MAX_MINUTES[plan]
       if (LIMITS_ON && decoded.duration > maxMin * 60) { setError(t('song.err.long', { min: maxMin })); return }
       const cap = limited ? FREE_SECONDS : undefined
       const progress = (v: number) => setBusy((b) => (b ? { ...b, pct: Math.round(v * 100) } : b))
       const notes = method === 'spectral' ? await spectralMelody(decoded.samples, decoded.rate, { maxSeconds: cap }, progress) : await melodyFromAsync(decoded.samples, decoded.rate, cap, progress)
       if (notes.length < 3) { setError(t('song.err.none')); return }
-      const analysis = { notes, duration: decoded.duration, analyzedSeconds: cap ?? 0, at: Date.now(), method }
+      const analysis = { notes, duration: decoded.duration, analyzedSeconds: cap ?? 0, at: Date.now(), method, stem: !!rec.stem }
       await saveAnalysis(rec.id, analysis)
       if (limited && !again) useSong()
       await refresh()
@@ -103,7 +115,7 @@ export function SongTool({ variant }: { variant: 'song' | 'noacc' }) {
       {open ? (
         <div className="card">
           <button className="btn mb-4" onClick={() => setOpen(null)}>← {t('shelf.title')}</button>
-          <SongPlayer title={open.rec.name} notes={open.notes} audioUrl={open.url} initialLevel={level} onLevel={setLevel} note={open.cut ? t('song.cut') : undefined}>
+          <SongPlayer title={open.rec.name} notes={open.notes} audioUrl={open.url} stemUrl={open.stemUrl} peaks={open.peaks} tempo={open.tempo} initialLevel={level} onLevel={setLevel} note={open.cut ? t('song.cut') : undefined}>
             {snippet && (
               <section className="mt-8 border-t pt-5" style={{ borderColor: 'var(--line)' }}>
                 <h3 className="display text-2xl">{t('embed.title')}</h3>
@@ -162,11 +174,17 @@ export function SongTool({ variant }: { variant: 'song' | 'noacc' }) {
                 <input className="field min-w-0 flex-1" defaultValue={s.name} aria-label={t('song.name')} onBlur={(e) => void rename(s, e.target.value)} />
                 <span className="text-sm" style={{ color: s.analysis ? 'var(--brand)' : 'var(--muted)' }}>{s.analysis ? `✓ ${t('shelf.analyzed')}` : ''} {fmtSize(s.size)}</span>
                 <button className="btn btn--primary" disabled={!!busy} onClick={() => void analyze(s)}>{!s.analysis ? t('shelf.analyze') : (s.analysis.method ?? 'single') === method ? t('shelf.open') : t('shelf.reanalyze')}</button>
+                <label className="chip cursor-pointer text-sm" title={t('shelf.stemHint')}>
+                  {s.stem ? `✓ ${t('shelf.stem')}` : t('shelf.addStem')}
+                  <input type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg,.opus,.flac,.aac" className="sr-only" aria-label={`${t('shelf.addStem')}: ${s.name}`} onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ''; if (f) void setStem(s.id, f).then(refresh) }} />
+                </label>
+                {s.stem && <button className="chip text-sm" onClick={() => void setStem(s.id, null).then(refresh)}>{t('shelf.removeStem')}</button>}
                 <button className="btn" onClick={() => void remove(s)} aria-label={`${t('shelf.delete')} ${s.name}`}>{t('shelf.delete')}</button>
               </li>
             ))}
           </ul>
-          <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>{t('shelf.storage')} {t('song.ai')}</p>
+          <p className="mt-3 text-sm" style={{ color: 'var(--muted)' }}>{t('shelf.stemHint')}</p>
+          <p className="mt-1 text-sm" style={{ color: 'var(--muted)' }}>{t('shelf.storage')} {t('song.ai')}</p>
         </>
       )}
     </div>
