@@ -98,16 +98,17 @@ export async function trackPitchAsync(samples: Float32Array, rate: number, opts:
 }
 
 /** Turn the frame-by-frame pitch into notes: steady stretches of the same rounded pitch. */
-export function segmentNotes(frames: Frame[], opts: { minDur?: number; maxGap?: number } = {}): MelodyNote[] {
+export function segmentNotes(frames: Frame[], opts: { minDur?: number; maxGap?: number; smoothFrames?: number } = {}): MelodyNote[] {
   const minDur = opts.minDur ?? 0.09
   const maxGap = opts.maxGap ?? 0.06
   if (frames.length < 2) return []
   const dt = frames[1].t - frames[0].t
   // median smoothing of the rounded pitch over 5 frames
   const rounded = frames.map((f) => (f.midi === null ? null : Math.round(f.midi)))
+  const half = Math.floor((opts.smoothFrames ?? 5) / 2)
   const smooth = rounded.map((_, i) => {
-    const w = rounded.slice(Math.max(0, i - 2), i + 3).filter((x): x is number => x !== null)
-    if (w.length < 3 || rounded[i] === null) return null
+    const w = rounded.slice(Math.max(0, i - half), i + half + 1).filter((x): x is number => x !== null)
+    if (w.length < Math.min(3, half * 2 + 1) || rounded[i] === null) return null
     w.sort((a, b) => a - b)
     return w[Math.floor(w.length / 2)]
   })

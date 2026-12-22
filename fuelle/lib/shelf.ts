@@ -8,7 +8,7 @@ export interface SongRecord {
   mime: string
   size: number
   blob: Blob
-  analysis?: { notes: MelodyNote[]; duration: number; analyzedSeconds: number; at: number }
+  analysis?: { notes: MelodyNote[]; duration: number; analyzedSeconds: number; at: number; method?: 'spectral' | 'single' }
 }
 const DB = 'fuelle-shelf'
 const STORE = 'songs'

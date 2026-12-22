@@ -19,6 +19,8 @@ Fuelle is a working name. Run a name, trademark and domain check before launch.
 | legal and contact | sample wording to be reviewed by a lawyer |
 
 ## How the song feature works (and its limits)
+Two ways to find the melody. "In the mix" (`lib/spectral.ts`, default) scores each note of the accordion's upper range by the sound at the note and its overtones, takes the two strongest per slice, ignores overtones of the strongest note, and follows the upper voice (the melody in thirds). "Single note" (`lib/pitch.ts`, YIN) is for clean one-instrument recordings. Checked on synthetic tunes in thirds over a bass, a chord and noise; NOT confirmed on real band recordings yet (see replica/build-log.md).
+
 Audio is decoded in the browser, a pitch tracker (YIN) follows the strongest steady pitch, notes are cut from it, and a path search picks one button per note with the least hand and bellows movement. Nothing is uploaded. It follows one clear melodic line; a mix where the voice or several instruments compete will give mistakes. A trained melody-extraction model on a server would do better and can replace `lib/pitch.ts` without touching the rest.
 
 ## Layout facts

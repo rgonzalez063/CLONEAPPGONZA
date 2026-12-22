@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { FREE_SECONDS, FREE_SONGS, LIMITS_ON, MAX_MINUTES } from '@/lib/limits'
 import { decodePackage, encode, pack } from '@/lib/package'
 import { melodyFromAsync, type MelodyNote } from '@/lib/pitch'
+import { spectralMelody } from '@/lib/spectral'
 import { addSong, decode, deleteSong, getSong, listSongs, renameSong, saveAnalysis, type SongRecord } from '@/lib/shelf'
 import type { Level } from '@/lib/tab'
 import { useApp } from './AppProvider'
@@ -15,6 +16,7 @@ export function SongTool({ variant }: { variant: 'song' | 'noacc' }) {
   const { t, plan, songsUsed, useSong, settings, tuning } = useApp()
   const [songs, setSongs] = useState<SongRecord[]>([])
   const [loaded, setLoaded] = useState(false)
+  const [method, setMethod] = useState<'spectral' | 'single'>('spectral')
   const [terms, setTerms] = useState(false)
   const [rights, setRights] = useState(false)
   const [busy, setBusy] = useState<{ id: string; name: string; pct: number } | null>(null)
@@ -51,8 +53,9 @@ export function SongTool({ variant }: { variant: 'song' | 'noacc' }) {
   async function analyze(rec: SongRecord) {
     setError('')
     if (!terms || !rights) { setError(t('song.err.consent')); return }
-    if (rec.analysis) { await show(rec, rec.analysis.notes, rec.analysis.analyzedSeconds > 0); return }
-    if (!trialLeft) { setError(t('song.trialOver')); return }
+    if (rec.analysis && (rec.analysis.method ?? 'single') === method) { await show(rec, rec.analysis.notes, rec.analysis.analyzedSeconds > 0); return }
+    const again = !!rec.analysis // analyzing a song again with another method does not use up a free song
+    if (!again && !trialLeft) { setError(t('song.trialOver')); return }
     setBusy({ id: rec.id, name: rec.name, pct: 0 })
     try {
       let decoded
@@ -60,11 +63,12 @@ export function SongTool({ variant }: { variant: 'song' | 'noacc' }) {
       const maxMin = MAX_MINUTES[plan]
       if (LIMITS_ON && decoded.duration > maxMin * 60) { setError(t('song.err.long', { min: maxMin })); return }
       const cap = limited ? FREE_SECONDS : undefined
-      const notes = await melodyFromAsync(decoded.samples, decoded.rate, cap, (v) => setBusy((b) => (b ? { ...b, pct: Math.round(v * 100) } : b)))
+      const progress = (v: number) => setBusy((b) => (b ? { ...b, pct: Math.round(v * 100) } : b))
+      const notes = method === 'spectral' ? await spectralMelody(decoded.samples, decoded.rate, { maxSeconds: cap }, progress) : await melodyFromAsync(decoded.samples, decoded.rate, cap, progress)
       if (notes.length < 3) { setError(t('song.err.none')); return }
-      const analysis = { notes, duration: decoded.duration, analyzedSeconds: cap ?? 0, at: Date.now() }
+      const analysis = { notes, duration: decoded.duration, analyzedSeconds: cap ?? 0, at: Date.now(), method }
       await saveAnalysis(rec.id, analysis)
-      if (limited) useSong()
+      if (limited && !again) useSong()
       await refresh()
       await show({ ...rec, analysis }, notes, !!cap)
     } finally { setBusy(null) }
@@ -132,6 +136,13 @@ export function SongTool({ variant }: { variant: 'song' | 'noacc' }) {
             <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('shelf.addHint')}</p>
           </div>
 
+          <fieldset className="mt-5 flex flex-col gap-1">
+            <legend className="font-semibold">{t('song.method')}</legend>
+            {(['spectral', 'single'] as const).map((m) => (
+              <label key={m} className="flex items-start gap-2"><input type="radio" name="method" className="mt-1" checked={method === m} onChange={() => setMethod(m)} /> {t(`song.method.${m}` as 'song.method.spectral')}</label>
+            ))}
+            <p className="text-sm" style={{ color: 'var(--muted)' }}>{t('song.method.hint')}</p>
+          </fieldset>
           <div className="mt-5 flex flex-col gap-2">
             <label className="flex items-center gap-2"><input type="checkbox" checked={rights} onChange={(e) => setRights(e.target.checked)} /> {t('song.rights')}</label>
             <label className="flex items-center gap-2"><input type="checkbox" checked={terms} onChange={(e) => setTerms(e.target.checked)} /> {t('song.terms')} (<Link href="/terminos" className="underline">→</Link>)</label>
@@ -150,7 +161,7 @@ export function SongTool({ variant }: { variant: 'song' | 'noacc' }) {
               <li key={s.id} className="flex flex-wrap items-center gap-3 py-3" style={{ borderColor: 'var(--line)' }}>
                 <input className="field min-w-0 flex-1" defaultValue={s.name} aria-label={t('song.name')} onBlur={(e) => void rename(s, e.target.value)} />
                 <span className="text-sm" style={{ color: s.analysis ? 'var(--brand)' : 'var(--muted)' }}>{s.analysis ? `✓ ${t('shelf.analyzed')}` : ''} {fmtSize(s.size)}</span>
-                <button className="btn btn--primary" disabled={!!busy} onClick={() => void analyze(s)}>{s.analysis ? t('shelf.open') : t('shelf.analyze')}</button>
+                <button className="btn btn--primary" disabled={!!busy} onClick={() => void analyze(s)}>{!s.analysis ? t('shelf.analyze') : (s.analysis.method ?? 'single') === method ? t('shelf.open') : t('shelf.reanalyze')}</button>
                 <button className="btn" onClick={() => void remove(s)} aria-label={`${t('shelf.delete')} ${s.name}`}>{t('shelf.delete')}</button>
               </li>
             ))}

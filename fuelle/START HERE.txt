@@ -15,7 +15,9 @@ USING YOUR OWN MP3s (classes)
 - Tick the two boxes, then press "Analizar" next to a song. The first time, it listens and finds the melody
   (a few seconds). After that, "Abrir" shows it instantly.
 - Choose the level (Ultra sencilla / Sencilla / Original) and the speed (25% to 100%).
-- It follows ONE clear melody. A busy mix or a song led by the voice will have mistakes: always check with your ear.
+- Choose how to find the melody: "In the mix" (default) looks for the accordion's high notes, even in thirds or with a band, and keeps the top note.
+  "Single note" is for clean recordings with one instrument alone.
+- Even so, a busy mix or a song led by the voice will have mistakes: always check with your ear. Not yet confirmed on real band recordings.
 - To remove the limits of the free plan (2 songs, 30 seconds), copy ".env.local.example" to ".env.local" and restart.
 
 PUTTING THE PLAYER IN YOUR LESSONS WEBSITE
