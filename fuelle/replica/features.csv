@@ -1,0 +1,26 @@
+feature,area,priority,original,clone,notes
+Interactive 34-button board on the home page with pull/push toggle,home,must,yes,no,
+On-screen playable accordion (touch and keyboard),play,must,yes,no,
+Bellows control (hold zone or space bar to push),play,must,yes,no,
+Six tunings that transpose the same layout,play,must,yes,no,
+31 or 34 button layouts,play,must,yes,no,
+Button labels: numbers / Do Re Mi / C D E / none,play,should,yes,no,
+Button size setting,play,should,yes,no,
+Invert bellows,play,could,yes,no,
+Registers (reed sets),play,could,yes,no,
+Upload a song and get buttons per note,songs,must,yes,no,original uses its own AI model; clone uses in-browser pitch tracking
+Three difficulty levels (ultra simple / simple / original),songs,should,yes,no,
+Slow down 25-100% and repeat a part,songs,must,yes,no,
+Songs without accordion (lead guitar),songs,could,yes,no,needs a separate-the-melody model; clone documents the limit
+Free trial without account (2 songs and 30 s),songs,should,yes,no,
+Beginner course of 14 lessons,course,must,yes,no,own lessons
+First 4 lessons free; rest need a plan,course,must,yes,no,
+Lesson waits for the right button,course,must,yes,no,
+Progress saved in the browser,course,should,yes,no,
+Play in own accordion mode with pause/again,course,should,yes,no,
+Stuck? help list,course,should,yes,no,
+Pricing page with monthly/yearly,pricing,must,yes,no,
+Checkout and accounts,billing,should,yes,skip,demo plan switch only; real payments are a back-end decision
+Spanish and English,i18n,must,yes,no,
+Light and dark theme,design,should,yes,no,
+Legal and contact pages,legal,must,yes,no,own wording

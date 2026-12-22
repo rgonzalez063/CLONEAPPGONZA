@@ -1,0 +1,28 @@
+FUELLE: run it on your computer
+================================
+
+1. Install Node.js (once): https://nodejs.org, the "LTS" version, default options.
+2. Unzip this folder where you will keep it.
+3. Start it:
+     Windows : double-click  start-windows.bat
+     Mac     : double-click  start-mac.command  (first time: right-click, Open)
+     Linux   : ./start.sh
+   The first start takes a few minutes. Then your browser opens at http://localhost:3100.
+
+USING YOUR OWN MP3s (classes)
+- Open "Aprender una canción" (Learn a song). Press "Agregar canciones" and choose as many audio files as you like.
+  They are kept in this browser (not uploaded anywhere), so you load them once.
+- Tick the two boxes, then press "Analizar" next to a song. The first time, it listens and finds the melody
+  (a few seconds). After that, "Abrir" shows it instantly.
+- Choose the level (Ultra sencilla / Sencilla / Original) and the speed (25% to 100%).
+- It follows ONE clear melody. A busy mix or a song led by the voice will have mistakes: always check with your ear.
+- To remove the limits of the free plan (2 songs, 30 seconds), copy ".env.local.example" to ".env.local" and restart.
+
+PUTTING THE PLAYER IN YOUR LESSONS WEBSITE
+- Open a song, scroll to "Para tu sitio de lecciones", paste the address of the mp3 on your site (optional), press
+  "Copiar código", and paste that code into your page. The song travels inside the link: no account, no server.
+- The player needs this app running at an address your students can reach (for example once you put it on a host).
+  Until then the code works on your own computer only.
+
+YOUR DATA
+- Settings, progress and songs live in your browser. Clearing the browser's site data removes them.
