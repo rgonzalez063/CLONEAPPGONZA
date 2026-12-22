@@ -59,14 +59,15 @@ export function yin(buf: Float32Array, start: number, size: number, rate: number
 
 export const hzToMidi = (f: number) => 69 + 12 * Math.log2(f / 440)
 
-interface Prepared { data: Float32Array; r: number; win: number; hop: number; peak: number; count: number }
-function prepare(samples: Float32Array, rate: number, opts: { maxSeconds?: number; hop?: number; win?: number }): Prepared {
+interface Prepared { data: Float32Array; r: number; win: number; hop: number; peak: number; count: number; fMin: number; fMax: number }
+export interface TrackOpts { maxSeconds?: number; hop?: number; win?: number; fMin?: number; fMax?: number }
+function prepare(samples: Float32Array, rate: number, opts: TrackOpts): Prepared {
   const { data, rate: r } = decimate(opts.maxSeconds ? samples.subarray(0, Math.floor(opts.maxSeconds * rate)) : samples, rate)
   const win = opts.win ?? 1024
   const hop = opts.hop ?? Math.round(r * 0.016)
   let peak = 0
   for (let i = 0; i < data.length; i += 256) peak = Math.max(peak, Math.abs(data[i]))
-  return { data, r, win, hop, peak, count: data.length >= win ? Math.floor((data.length - win) / hop) + 1 : 0 }
+  return { data, r, win, hop, peak, count: data.length >= win ? Math.floor((data.length - win) / hop) + 1 : 0, fMin: opts.fMin ?? 150, fMax: opts.fMax ?? 1500 }
 }
 function frameAt(p: Prepared, k: number): Frame {
   const s = k * p.hop
@@ -75,17 +76,17 @@ function frameAt(p: Prepared, k: number): Frame {
   const rms = Math.sqrt(e / p.win)
   const t = (s + p.win / 2) / p.r
   if (rms < p.peak * 0.04) return { t, midi: null, clarity: 0, rms }
-  const f = yin(p.data, s, p.win, p.r)
+  const f = yin(p.data, s, p.win, p.r, p.fMin, p.fMax)
   return { t, midi: f && f.clarity >= 0.65 ? hzToMidi(f.f) : null, clarity: f?.clarity ?? 0, rms }
 }
 
-export function trackPitch(samples: Float32Array, rate: number, opts: { maxSeconds?: number; hop?: number; win?: number } = {}): Frame[] {
+export function trackPitch(samples: Float32Array, rate: number, opts: TrackOpts = {}): Frame[] {
   const p = prepare(samples, rate, opts)
   return Array.from({ length: p.count }, (_, k) => frameAt(p, k))
 }
 
 /** The same, in slices that let the page breathe, with progress from 0 to 1. */
-export async function trackPitchAsync(samples: Float32Array, rate: number, opts: { maxSeconds?: number; hop?: number; win?: number } = {}, onProgress?: (v: number) => void): Promise<Frame[]> {
+export async function trackPitchAsync(samples: Float32Array, rate: number, opts: TrackOpts = {}, onProgress?: (v: number) => void): Promise<Frame[]> {
   const p = prepare(samples, rate, opts)
   const out: Frame[] = []
   for (let k = 0; k < p.count; k++) {
