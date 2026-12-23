@@ -4,12 +4,14 @@ import { usePathname } from 'next/navigation'
 import { useApp } from './AppProvider'
 import { Logo } from './Logo'
 
+import { LIMITS_ON } from '@/lib/limits'
+
 const LINKS = [
   { href: '/aprender', key: 'nav.song' },
   { href: '/escalas/principiantes/introduccion', key: 'nav.beginners' },
   { href: '/escalas', key: 'nav.scales' },
   { href: '/tocar', key: 'nav.play' },
-  { href: '/precios', key: 'nav.pricing' },
+  ...(LIMITS_ON ? [{ href: '/precios', key: 'nav.pricing' } as const] : []),
 ] as const
 
 export function Header() {

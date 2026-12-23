@@ -27,4 +27,4 @@ Audio is decoded in the browser, a pitch tracker (YIN) follows the strongest ste
 The three-row Sol (GCF) layout, pulling and pushing, is read from the public keyboard of the studied site and checked in `lib/accordion.test.ts`. Other tunings transpose it. The 31-button model is assumed to lack the first button of each row. Octaves per button are approximate (the pitch class of every button is exact).
 
 ## Limits and settings
-`NEXT_PUBLIC_LIMITS=off` in `.env.local` removes the demo plan limits (2 free songs, 30 seconds, locked lessons stay locked unless a plan is turned on at `/precios`).
+Plan limits (2 free songs, 30 seconds, locked lessons) are OFF: this is a personal tool. Set `NEXT_PUBLIC_LIMITS=on` in `.env.local` and rebuild to switch them on; the pricing pages then appear again.

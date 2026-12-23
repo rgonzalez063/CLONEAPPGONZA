@@ -18,7 +18,7 @@ USING YOUR OWN MP3s (classes)
 - Choose how to find the melody: "In the mix" (default) looks for the accordion's high notes, even in thirds or with a band, and keeps the top note.
   "Single note" is for clean recordings with one instrument alone.
 - Even so, a busy mix or a song led by the voice will have mistakes: always check with your ear. Not yet confirmed on real band recordings.
-- To remove the limits of the free plan (2 songs, 30 seconds), copy ".env.local.example" to ".env.local" and restart.
+- There are no plan limits: every song can be any length and every lesson is open. (The pricing pages are hidden.)
 
 THE SONG PLAYER
 - Waveform: click to jump; drag across it to repeat that part (or use "Empezar aquí" / "Terminar aquí" and "Repetir").

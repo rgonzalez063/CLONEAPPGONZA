@@ -23,3 +23,6 @@
 - Fixed while testing: after choosing from a dropdown the Delete key was ignored because the dropdown kept the focus.
 - Checks: 50 unit tests; browser run covers selecting, changing the button, keyboard assignment, delete, undo, adding, 'edited' label, persistence after reload and the embed showing the edited tab without editing buttons (41 checks, no console errors).
 - Still not confirmed: how well the automatic finder matches your real tabs. The editor is the way around that.
+
+## 2026-12-23: plan limits removed
+- Plan limits are off by default (`lib/limits.ts`: on only with NEXT_PUBLIC_LIMITS=on). Songs of any length, no song counter, all 14 lessons open, no lock icons or plan messages, pricing link and section and the 'try it free' line hidden. The pricing and demo checkout pages still exist for a later public version.

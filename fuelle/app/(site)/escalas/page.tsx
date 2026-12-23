@@ -3,11 +3,12 @@ import Link from 'next/link'
 import { useApp } from '@/components/AppProvider'
 import { SettingsPanel } from '@/components/SettingsPanel'
 import { Stuck } from '@/components/Stuck'
+import { LIMITS_ON, lessonLocked } from '@/lib/limits'
 import { FREE_LESSONS, LESSONS } from '@/lib/lessons'
 
 export default function CoursePage() {
   const { t, lang, tuning, settings, done, plan } = useApp()
-  const unlocked = (free: boolean) => free || plan !== 'free'
+  const unlocked = (free: boolean) => !lessonLocked(free, plan)
   const today = LESSONS.find((l) => unlocked(l.free) && !done.includes(l.slug))
   const doneCount = LESSONS.filter((l) => done.includes(l.slug)).length
   return (
@@ -44,7 +45,7 @@ export default function CoursePage() {
           )
         })}
       </ol>
-      {plan === 'free' && (
+      {LIMITS_ON && plan === 'free' && (
         <div className="card mt-4"><p>{t('course.lockedMsg', { n: LESSONS.length - FREE_LESSONS, free: FREE_LESSONS })}</p><Link href="/precios" className="btn mt-3">{t('course.plans')}</Link></div>
       )}
 

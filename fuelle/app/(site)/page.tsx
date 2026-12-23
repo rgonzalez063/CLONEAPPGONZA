@@ -8,6 +8,7 @@ import { Pricing } from '@/components/Pricing'
 import { ScaleButton } from '@/components/ScaleButton'
 import { usePlay } from '@/components/usePlay'
 import type { Dir } from '@/lib/accordion'
+import { LIMITS_ON } from '@/lib/limits'
 
 export default function Home() {
   const { t, tuning, settings } = useApp()
@@ -25,7 +26,7 @@ export default function Home() {
         <div className="mt-8 grid items-start gap-6 pb-4 md:grid-cols-2">
           <div>
             <Link href="/aprender" className="btn btn--primary btn--lg">{t('hero.cta')}</Link>
-            <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>{t('hero.free')}</p>
+            {LIMITS_ON && <p className="mt-2 text-sm" style={{ color: 'var(--muted)' }}>{t('hero.free')}</p>}
           </div>
           <p className="max-w-lg text-lg" style={{ color: 'var(--muted)' }}>{t('hero.sub')}</p>
         </div>
@@ -76,11 +77,13 @@ export default function Home() {
         </div>
       </section>
 
-      <section className="container mt-14" id="precios">
-        <h2 className="display mb-2 text-4xl">{t('pricing.title')}</h2>
-        <p className="mb-6" style={{ color: 'var(--muted)' }}>{t('pricing.intro')}</p>
-        <Pricing />
-      </section>
+      {LIMITS_ON && (
+        <section className="container mt-14" id="precios">
+          <h2 className="display mb-2 text-4xl">{t('pricing.title')}</h2>
+          <p className="mb-6" style={{ color: 'var(--muted)' }}>{t('pricing.intro')}</p>
+          <Pricing />
+        </section>
+      )}
 
       <section className="container mt-14" id="preguntas">
         <h2 className="display mb-3 text-4xl">{t('faq.title')}</h2>

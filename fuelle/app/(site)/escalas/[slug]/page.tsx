@@ -4,6 +4,7 @@ import { use } from 'react'
 import { useApp } from '@/components/AppProvider'
 import { LessonRunner } from '@/components/LessonRunner'
 import { Stuck } from '@/components/Stuck'
+import { lessonLocked } from '@/lib/limits'
 import { LESSONS, lessonBySlug } from '@/lib/lessons'
 
 export default function LessonPage({ params }: { params: Promise<{ slug: string }> }) {
@@ -12,7 +13,7 @@ export default function LessonPage({ params }: { params: Promise<{ slug: string 
   const lesson = lessonBySlug(slug)
   if (!lesson) return <div className="container py-10"><p>{t('notfound')}</p><Link className="btn mt-4" href="/escalas">{t('lesson.back')}</Link></div>
   const n = LESSONS.indexOf(lesson) + 1
-  const locked = !lesson.free && plan === 'free'
+  const locked = lessonLocked(lesson.free, plan)
   return (
     <div className="container py-8">
       <Link href="/escalas" className="text-sm underline">← {t('lesson.back')}</Link>
